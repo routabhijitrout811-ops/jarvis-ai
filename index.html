@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050b16;color:white;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;
+}
+.app{width:100%;max-width:500px;padding:22px}
+header{text-align:center;padding:20px}
+h1{color:#39caff;letter-spacing:4px}
+.status{color:#51e8ff;font-size:13px}
+.orb{
+ width:190px;height:190px;margin:35px auto;
+ border-radius:50%;
+ border:3px solid #27cfff;
+ box-shadow:0 0 25px #008cff, inset 0 0 30px #008cff;
+ display:flex;align-items:center;justify-content:center;
+ animation:pulse 2s infinite;
+}
+.orb span{font-size:65px;color:#57dfff}
+@keyframes pulse{
+ 50%{box-shadow:0 0 50px #00aaff,inset 0 0 45px #0077ff}
+}
+#status{text-align:center;color:#50dfff;margin:20px}
+.chat{
+ height:230px;overflow-y:auto;
+ background:#0c192a;border:1px solid #17658a;
+ border-radius:14px;padding:14px;
+}
+.msg{padding:10px;margin:8px 0;border-radius:10px;
+ background:#122b42;overflow-wrap:anywhere}
+.controls{display:flex;gap:8px;margin-top:15px}
+input,select{
+ background:#101e30;color:white;border:1px solid #287ca0;
+ border-radius:10px;padding:13px;min-width:0;
+}
+input{flex:1;width:50%}
+button{
+ background:#087da9;color:white;border:0;
+ border-radius:10px;padding:13px;font-weight:bold;
+}
+.mic{width:100%;margin-top:12px;background:#075b91}
+select{width:100%;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>J.A.R.V.I.S</h1>
+<div class="status">● PERSONAL AI ASSISTANT ONLINE</div>
+</header>
+
+<div class="orb"><span>◉</span></div>
+<div id="status">Hello! I am JARVIS.</div>
+
+<select id="language">
+<option value="hi-IN">Hindi</option>
+<option value="en-IN">English</option>
+<option value="or-IN">Odia</option>
+</select>
+
+<div class="chat" id="chat">
+<div class="msg">JARVIS: नमस्ते! मैं आपका AI Assistant हूँ।</div>
+</div>
+
+<div class="controls">
+<input id="question" placeholder="Ask JARVIS anything...">
+<button onclick="send()">SEND</button>
+</div>
+<button class="mic" onclick="listen()">🎤 SPEAK TO JARVIS</button>
+
+</div>
+<script>
+const chat=document.getElementById("chat");
+const statusText=document.getElementById("status");
+const question=document.getElementById("question");
+const language=document.getElementById("language");
+
+function addMessage(who,text){
+ const div=document.createElement("div");
+ div.className="msg";
+ div.textContent=who+": "+text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function reply(text){
+ const q=text.toLowerCase();
+ let answer;
+
+ if(q.includes("hello")||q.includes("नमस्ते")||q.includes("ହେଲୋ"))
+ answer="नमस्ते! मैं JARVIS हूँ। आपकी क्या मदद कर सकता हूँ?";
+ else if(q.includes("name")||q.includes("नाम"))
+ answer="मेरा नाम JARVIS AI है।";
+ else if(q.includes("time")||q.includes("समय"))
+ answer="अभी समय है "+new Date().toLocaleTimeString();
+ else if(q.includes("date")||q.includes("तारीख"))
+ answer="आज की तारीख है "+new Date().toLocaleDateString();
+ else if(q.includes("who are you")||q.includes("तुम कौन"))
+ answer="मैं आपका Personal JARVIS Assistant हूँ।";
+ else
+ answer="आपका सवाल मिला। अभी मेरा AI Brain कनेक्ट नहीं हुआ है। इसे अगले स्टेप में जोड़ेंगे।";
+
+ addMessage("JARVIS",answer);
+ statusText.textContent="JARVIS is responding...";
+ speak(answer);
+}
+
+function send(){
+ const text=question.value.trim();
+ if(!text)return;
+ addMessage("YOU",text);
+ question.value="";
+ reply(text);
+}
+
+function speak(text){
+ if(!("speechSynthesis" in window)){
+ statusText.textContent="Voice not supported";
+ return;
+ }
+ speechSynthesis.cancel();
+ const utter=new SpeechSynthesisUtterance(text);
+ utter.lang=language.value;
+ utter.rate=0.95;
+ speechSynthesis.speak(utter);
+ utter.onend=()=>statusText.textContent="JARVIS ONLINE";
+}
+
+function listen(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+ statusText.textContent="Voice input not supported in this browser";
+ return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang=language.value;
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ statusText.textContent="Listening... Speak now";
+ recognition.onresult=(event)=>{
+ question.value=event.results[0][0].transcript;
+ send();
+ };
+ recognition.onerror=()=>{
+ statusText.textContent="Mic error. Please try again.";
+ };
+ recognition.onend=()=>{
+ if(statusText.textContent==="Listening... Speak now")
+ statusText.textContent="JARVIS ONLINE";
+ };
+ recognition.start();
+}
+
+question.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
